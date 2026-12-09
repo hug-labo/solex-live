@@ -85,6 +85,74 @@ export async function importCircuitFile(file) {
   return { ...data, id: 'c' + Date.now().toString(36), updatedAt: Date.now() };
 }
 
+// ---------- circuits partagés (fichier public/circuits.json du dépôt GitHub) ----------
+
+/** Télécharge les circuits publiés avec le site. Renvoie [] si le fichier est absent ou illisible. */
+export async function fetchSharedCircuits() {
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}circuits.json`, { cache: 'no-store' });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const list = Array.isArray(data) ? data : data?.circuits;
+    return Array.isArray(list) ? list.filter(isCircuit) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Fusionne les circuits partagés dans la liste locale. Un circuit est reconnu par son identifiant,
+ * à défaut par son nom ; la version la plus récente (updatedAt) l'emporte.
+ * Renvoie la même liste si rien ne change.
+ */
+export function mergeShared(local, shared) {
+  let list = local;
+  let changed = false;
+  for (const s of shared) {
+    const i = list.findIndex((c) => c.id === s.id);
+    const j = i >= 0 ? i : list.findIndex((c) => c.name.trim().toLowerCase() === s.name.trim().toLowerCase() && c.id !== 'demo');
+    if (j < 0) {
+      list = [...list, s];
+      changed = true;
+    } else if ((s.updatedAt || 0) > (list[j].updatedAt || 0)) {
+      const id = list[j].id; // garder l'identifiant local (circuit actif, courses déjà créées)
+      list = list.map((c, k) => (k === j ? { ...s, id } : c));
+      changed = true;
+    }
+  }
+  return changed ? list : local;
+}
+
+/** Fichier circuits.json à déposer dans le dossier public/ du dépôt GitHub (le circuit de démo est exclu). */
+export function exportSharedCircuits(circuits) {
+  const list = circuits.filter((c) => c.id !== 'demo');
+  download(new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' }), 'circuits.json');
+  return list.length;
+}
+
+// ---------- verrou de l'éditeur ----------
+// Simple protection contre les fausses manipulations (le site est public et sans serveur :
+// ce n'est pas une sécurité forte). Seule l'empreinte SHA-256 du code figure ici.
+const EDITOR_HASH = '02f98df238dec8c35f477d21383da6b64c3f46a28801026abea907d0758c1cca';
+const UNLOCK = 'solex.editorUnlocked.v1';
+
+export function isEditorUnlocked() {
+  try { return localStorage.getItem(UNLOCK) === EDITOR_HASH; } catch { return false; }
+}
+
+export async function unlockEditor(code) {
+  const norm = code.trim().replace(/[‘’´`]/g, "'"); // apostrophes typographiques des téléphones
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(norm));
+  const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (hex !== EDITOR_HASH) return false;
+  try { localStorage.setItem(UNLOCK, hex); } catch { /* stockage indisponible */ }
+  return true;
+}
+
+export function lockEditor() {
+  try { localStorage.removeItem(UNLOCK); } catch { /* stockage indisponible */ }
+}
+
 function isCircuit(c) {
   return c && typeof c === 'object' && typeof c.name === 'string' && Array.isArray(c.track);
 }
