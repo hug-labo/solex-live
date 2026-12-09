@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { emptyCircuit, makeDemoCircuit } from '../lib/demoCircuit.js';
-import { exportCircuit, importCircuitFile } from '../lib/storage.js';
+import { exportCircuit, exportSharedCircuits, importCircuitFile } from '../lib/storage.js';
 import { cumulativeLengths } from '../lib/geo.js';
 
 const TOOLS = [
@@ -11,11 +11,12 @@ const TOOLS = [
   { id: 'pit', label: 'Zone stands', help: 'Cliquez les sommets du polygone des stands. Mêmes gestes que le tracé (glisser, clic droit, poignées d\'insertion). Aucune alerte d\'arrêt à l\'intérieur.' },
 ];
 
-export default function EditorPanel({ circuit, circuits, editor, setEditor, updateCircuit, setCircuits, setActiveId, onGoTo }) {
+export default function EditorPanel({ circuit, circuits, editor, setEditor, updateCircuit, setCircuits, setActiveId, onGoTo, onLock }) {
   const fileRef = useRef(null);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [msg, setMsg] = useState('');
+  const [shareMsg, setShareMsg] = useState('');
 
   const tool = TOOLS.find((t) => t.id === editor.tool);
   const lengthKm = circuit.track.length > 2 ? cumulativeLengths(circuit.track, true).at(-1) / 1000 : 0;
@@ -94,6 +95,27 @@ export default function EditorPanel({ circuit, circuits, editor, setEditor, upda
           <button className="danger ghost" onClick={remove}>Supprimer</button>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={onImport} />
         </div>
+      </div>
+
+      <div className="card">
+        <div className="card-title">
+          Partager les circuits
+          <span className="spacer" />
+          <button className="small" onClick={onLock} title="Reverrouiller l'éditeur sur ce PC">🔒 Verrouiller</button>
+        </div>
+        <p className="muted small">
+          Après une modification : cliquez ci-dessous, puis envoyez le fichier <b>circuits.json</b> (dossier
+          Téléchargements) dans le dossier <b>public</b> du dépôt GitHub. Tous les PC le recevront à l'ouverture du site.
+        </p>
+        <button
+          onClick={() => {
+            const n = exportSharedCircuits(circuits);
+            setShareMsg(`circuits.json téléchargé (${n} circuit${n > 1 ? 's' : ''})`);
+          }}
+        >
+          ⤓ Exporter pour GitHub
+        </button>
+        {shareMsg && <p className="muted small">{shareMsg}</p>}
       </div>
 
       <div className="card">
