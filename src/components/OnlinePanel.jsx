@@ -2,14 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import { sessionLinks } from '../lib/api.js';
 
-function QrCode({ text }) {
+// Lien fixe de la dernière version de l'appli (Release « apps » du dépôt mes-applis)
+export const APK_URL = 'https://github.com/hug-labo/mes-applis/releases/download/apps/solex-emetteur.apk';
+
+function QrCode({ text, alt = 'QR code à scanner avec le téléphone embarqué' }) {
   const src = useMemo(() => {
     const qr = qrcode(0, 'M');
     qr.addData(text);
     qr.make();
     return qr.createDataURL(5, 2);
   }, [text]);
-  return <img className="qr" src={src} alt="QR code à scanner avec le téléphone embarqué" />;
+  return <img className="qr" src={src} alt={alt} />;
 }
 
 function CopyButton({ text, label }) {
@@ -81,6 +84,9 @@ export default function OnlinePanel({ online, status, apiKind, circuit, onCreate
           <button type="submit" disabled={!link.trim()}>Rejoindre</button>
         </form>
         {msg && <p className="tx-errtxt small">{msg}</p>}
+        <p className="muted small">
+          Téléphone embarqué : <a href={APK_URL}>📲 télécharger l'appli Android Solex Émetteur</a>
+        </p>
       </div>
     );
   }
@@ -117,9 +123,16 @@ export default function OnlinePanel({ online, status, apiKind, circuit, onCreate
         <details className="pair" open={!status?.count}>
           <summary>📱 Appairer le téléphone embarqué</summary>
           <div className="pair-body">
+            <QrCode text={APK_URL} alt="QR code de téléchargement de l'appli Android" />
+            <div className="small">
+              <p><b>1. Installer l'appli</b> (une seule fois) : scannez ce QR code avec l'appareil photo du téléphone, téléchargez puis installez « Solex Émetteur ».</p>
+              <a className="btn small" href={APK_URL}>📲 Télécharger l'appli Android</a>
+            </div>
+          </div>
+          <div className="pair-body">
             <QrCode text={links.phone} />
             <div className="small">
-              <p>Scannez ce QR code avec l'appareil photo du téléphone, ouvrez le lien puis touchez « Démarrer l'émission ».</p>
+              <p><b>2. Appairer</b> : dans l'appli Solex Émetteur, touchez « Scanner le QR code » et visez celui-ci, puis « Démarrer l'émission ».</p>
               <CopyButton text={links.phone} label="Copier le lien téléphone" />
             </div>
           </div>
