@@ -8,8 +8,10 @@ import { Simulator } from './lib/simulator.js';
 import { makeDemoCircuit } from './lib/demoCircuit.js';
 import BigScreen from './components/BigScreen.jsx';
 import {
-  loadActiveId, loadCircuits, loadSettings, loadTheme, saveActiveId, saveCircuits, saveSettings, saveTheme,
+  fetchSharedCircuits, isEditorUnlocked, loadActiveId, loadCircuits, loadSettings, loadTheme, lockEditor, mergeShared,
+  saveActiveId, saveCircuits, saveSettings, saveTheme, unlockEditor,
 } from './lib/storage.js';
+import EditorLock from './components/EditorLock.jsx';
 import { audioReady, playAlarm, unlockAudio } from './lib/sound.js';
 import { cumulativeLengths, nearestDistanceOnTrack } from './lib/geo.js';
 import { getApi, parseSessionLink } from './lib/api.js';
@@ -58,6 +60,24 @@ export default function App() {
 
   // Persistance automatique
   useEffect(() => { saveCircuits(circuits); }, [circuits]);
+
+  // Circuits publiés avec le site (public/circuits.json) : ajoutés ou mis à jour au chargement.
+  // Pendant une course en ligne, le circuit vient de la course : on ne touche à rien.
+  const firstVisitRef = useRef(!loadActiveId()); // nouveau PC : on sélectionnera le premier circuit partagé
+  useEffect(() => {
+    if (localStorage.getItem(ONLINE_KEY)) return;
+    let cancelled = false;
+    fetchSharedCircuits().then((shared) => {
+      if (cancelled || !shared.length) return;
+      setCircuits((list) => mergeShared(list, shared));
+      if (firstVisitRef.current) setActiveId(shared[0].id);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  // ---------- verrou de l'éditeur ----------
+  const [unlocked, setUnlocked] = useState(isEditorUnlocked);
+  const editing = view === 'editor' && unlocked;
   useEffect(() => { if (circuit) saveActiveId(circuit.id); }, [circuit]);
 
   const updateCircuit = useCallback((patch) => {
@@ -255,7 +275,7 @@ export default function App() {
         <section className="map-wrap">
           <MapView
             circuit={circuit}
-            view={view}
+            view={view === 'editor' && !editing ? 'live' : view}
             snapshot={snapshot}
             editor={editor}
             onMapClick={onMapClick}
@@ -289,8 +309,22 @@ export default function App() {
               onJoinOnline={joinOnline}
               onLeaveOnline={leaveOnline}
             />
+          ) : !editing ? (
+            <EditorLock
+              onUnlock={async (code) => {
+                const ok = await unlockEditor(code);
+                if (ok) setUnlocked(true);
+                return ok;
+              }}
+              circuits={circuits}
+            />
           ) : (
             <EditorPanel
+              onLock={() => {
+                lockEditor();
+                setEditor({ tool: 'none', pending: null });
+                setUnlocked(false);
+              }}
               circuit={circuit}
               circuits={circuits}
               editor={editor}
