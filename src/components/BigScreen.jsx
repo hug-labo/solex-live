@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { fmtClock, fmtDelta, fmtDuration, fmtLap } from '../lib/format.js';
 import { STATUS } from './status.js';
+import TrackView from './TrackView.jsx';
 
 // Écran des stands : l'essentiel en très gros, lisible à plusieurs mètres.
-export default function BigScreen({ snapshot, tracker, onClose }) {
+export default function BigScreen({ snapshot, tracker, circuit, onClose }) {
   const [, force] = useState(0);
   useEffect(() => {
     const id = setInterval(() => force((x) => x + 1), 100);
@@ -42,6 +43,8 @@ export default function BigScreen({ snapshot, tracker, onClose }) {
         </div>
       </div>
 
+      <div className="big-split">
+      <TrackView circuit={circuit} snapshot={snapshot} />
       <div className="big-main">
         {alert ? (
           <div className="big-alert">
@@ -61,6 +64,7 @@ export default function BigScreen({ snapshot, tracker, onClose }) {
             {fmtDelta(liveDelta.delta)} <span className="big-label">S{liveDelta.gate + 1}</span>
           </div>
         )}
+      </div>
       </div>
 
       <div className="big-bottom">
