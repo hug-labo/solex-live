@@ -304,7 +304,7 @@ export default function App() {
         </aside>
       </main>
 
-      {bigScreen && <BigScreen snapshot={snapshot} tracker={tracker} onClose={closeBigScreen} />}
+      {bigScreen && <BigScreen snapshot={snapshot} tracker={tracker} circuit={circuit} onClose={closeBigScreen} />}
     </div>
   );
 }
