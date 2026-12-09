@@ -359,6 +359,13 @@ details[open] .chev { transform: rotate(90deg); }
 .pair summary { cursor: pointer; font-weight: 700; }
 .pair-body { display: flex; gap: 12px; align-items: flex-start; margin-top: 8px; flex-wrap: wrap; }
 .pair-body p { margin: 0 0 8px; }
+.pair-body + .pair-body { border-top: 1px solid var(--line-soft); padding-top: 8px; }
+a.btn {
+  display: inline-block; text-decoration: none; color: var(--on-accent); background: var(--accent);
+  border-radius: 8px; padding: 5px 10px; font-weight: 700;
+}
+a.btn.small { font-size: 12px; }
+.card a:not(.btn) { color: var(--cyan); }
 .qr { width: 170px; height: 170px; image-rendering: pixelated; background: #fff; border-radius: 6px; flex: none; }
 .tx-errtxt { color: var(--red); }
 
