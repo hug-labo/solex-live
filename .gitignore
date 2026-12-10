@@ -1,0 +1,18 @@
+node_modules
+dist
+*.log
+.env.local
+.env.*.local
+.claude/
+*pwd*.txt
+*.apk
+emetteur-android/android/
+build-apk.log
+emetteur-android/modules/*/android/build/
+
+# Secrets : ne jamais publier
+.env
+*.key
+*.keystore
+*.jks
+*mot*de*passe*
